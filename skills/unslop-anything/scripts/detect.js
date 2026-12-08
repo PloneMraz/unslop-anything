@@ -6945,18 +6945,21 @@ function skippedText(skipped) {
 
 // ---------- output ----------
 
+// "1 file", "2 files": the noun agrees with the number before it (#1035).
+const counted = (n, noun) => `${n} ${n === 1 ? noun : `${noun}s`}`;
+
 function formatText(result) {
   const { findings, filesScanned } = result;
   const out = [];
   if (findings.length === 0) {
     out.push(filesScanned === 0 && result.message
       ? result.message
-      : `Dr. Unslopovich found nothing in ${filesScanned} files. Suspicious, but fine.`);
+      : `Dr. Unslopovich found nothing in ${counted(filesScanned, "file")}. Suspicious, but fine.`);
   } else {
     const count = (s) => findings.filter((f) => f.severity === s).length;
     const files = new Set(findings.map((f) => f.file)).size;
     const parts = ["critical", "noticeable", "minor"].filter((s) => count(s)).map((s) => `${count(s)} ${s}`);
-    out.push(`${findings.length} findings in ${files} of ${filesScanned} files (${parts.join(", ")})`);
+    out.push(`${counted(findings.length, "finding")} in ${files} of ${counted(filesScanned, "file")} (${parts.join(", ")})`);
     const sorted = findings.slice().sort((a, b) => byCode(a.file, b.file) || a.line - b.line);
     const longestLine = new Map();
     for (const f of sorted) longestLine.set(f.file, Math.max(longestLine.get(f.file) || 0, String(f.line).length));
@@ -6973,7 +6976,7 @@ function formatText(result) {
   }
   if (result.skipped.length && filesScanned > 0) {
     const n = result.skipped.length;
-    out.push(`Skipped ${n} ${n === 1 ? "file" : "files"} over ${MAX_FILE_CHARS.toLocaleString("en-US")} characters: ${result.skipped.join(", ")}`);
+    out.push(`Skipped ${counted(n, "file")} over ${MAX_FILE_CHARS.toLocaleString("en-US")} characters: ${result.skipped.join(", ")}`);
   }
   out.push("Static checks only. Nothing was run, profiled, or tapped. A clean scan is not a clean bill of health.");
   return out.join("\n");
